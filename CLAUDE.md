@@ -133,11 +133,11 @@ Structural questions deliberately left open. **Rule:** when a milestone reaches
 one of these, **stop** — propose the approach in `docs/PROGRESS.md` and confirm
 before implementing.
 
-- **(a) Stable wall identity across edge splits — decide before M5.** `CONCEPT.md
-§9.2` currently takes the pragmatic path: new edges get new ids and openings
-  re-anchor to the nearest resulting wall by `u`. True _persistent_ edge identity
-  (an opening staying bound to "the same wall" through inserts/splits/merges) is
-  the open question to resolve before openings land in M5.
+- **(a) Stable wall identity across edge splits — decide before M5.** Today
+  (`CONCEPT.md §9.2`) new edges get new ids and openings re-anchor to the nearest
+  resulting wall by `u`. True _persistent_ edge identity (an opening staying bound
+  to "the same wall" through inserts/splits/merges) is the open question to
+  resolve before openings land in M5.
 - **(b) CSG openings — post-v1.** v1 renders windows/doors as styled surface boxes
   (`CONCEPT.md §8.3`). Introduce **no** CSG dependency in any v1 code path;
   boolean wall cutting is deferred behind a future flag.

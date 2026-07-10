@@ -109,3 +109,29 @@ describe('SceneModel schema guards (invariants)', () => {
     expect(safeParseScene(bad).success).toBe(false);
   });
 });
+
+describe('Load gate', () => {
+  // Loading a save file MUST go through the schema (deserializeScene ->
+  // parseScene -> sceneModelSchema.parse). These tests fail if a code path ever
+  // returns an unvalidated model.
+  it('accepts a valid save-file string and returns a typed model', () => {
+    const empty = createEmptyScene();
+    const loaded = deserializeScene(serializeScene(empty));
+    expect(loaded).toEqual(empty);
+  });
+
+  it('rejects a structurally-invalid save file (missing required fields)', () => {
+    const truncated = JSON.stringify({ version: '1.0.0', units: 'm' });
+    expect(() => deserializeScene(truncated)).toThrow();
+  });
+
+  it('rejects malformed JSON before it can become a model', () => {
+    expect(() => deserializeScene('{ not json')).toThrow();
+  });
+
+  it('the schema-derived type and the factory agree (single definition)', () => {
+    // If model.ts redeclared a shape that drifted from schema.ts, the factory
+    // output would fail the schema here.
+    expect(safeParseScene(createEmptyScene()).success).toBe(true);
+  });
+});

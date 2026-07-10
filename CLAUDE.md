@@ -58,8 +58,8 @@ every VERIFY step at least one test must fail if the invariant is broken.
 ```
 src/
   core/
-    model.ts          SceneModel types + factory + invariant constants
-    schema.ts         zod schema; parse/serialize/(de)serialize (the load gate)
+    model.ts          factories + invariant constants; re-exports schema-derived types (no shapes)
+    schema.ts         zod schemas = the ONE definition of every shape; z.infer types; load gate
     transform.ts      makeTransform(bbox,S,pad) -> {tx,ty,inverse,W,H}; worldToLocal3D   [M1/M4]
     geometry.ts       shoelaceArea, centroid, longAxis, pointInPolygon, offset, ...       [M1+]
     crs.ts            proj4 wrappers, presets, detect/reproject                           [M1]
@@ -96,10 +96,17 @@ derivations. Undo/redo is a command/patch stack over the model. Save/load is ful
 - **World coordinates only.** Model data is meters. Pixels and Three units are
   computed in views and never written back to the model except through the
   inverse transform.
+- **One model source.** The `SceneModel` and every sub-type are defined once as
+  zod schemas in `core/schema.ts`; TS types are derived via `z.infer`, never
+  hand-maintained in parallel. `core/model.ts` re-exports the derived types plus
+  factories/constants and must not redeclare shapes. All loading goes through the
+  schema (`parseScene`/`deserializeScene`) — the single load gate.
 - **Naming:** `camelCase` values/functions, `PascalCase` types/components,
   `SCREAMING_SNAKE_CASE` module constants. Files are `camelCase.ts`; React
   components `PascalCase.tsx`. IDs are stable, opaque strings.
-- **Imports:** use explicit `.ts`/`.tsx` extensions (bundler resolution).
+- **Imports:** explicit `.ts`/`.tsx` extensions, enabled by
+  `"allowImportingTsExtensions": true` + `"noEmit": true` in `tsconfig.json`
+  (Vite/esbuild transpiles; `tsc` only typechecks).
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) —
   `feat:`, `fix:`, `test:`, `chore:`, `docs:`, `refactor:`. Small, loop-aligned
   (a VERIFY-green slice per commit where practical).
@@ -117,6 +124,26 @@ No real-world references anywhere — no real places, streets, house numbers, or
 coordinates in code, comments, docs, tests, or fixtures. The only dataset is the
 invented `examples/sample-site/`. The georeferenced sample uses a **synthetic,
 non-real** origin purely to exercise the CRS code path.
+
+---
+
+## Known open decisions / risks
+
+Structural questions deliberately left open. **Rule:** when a milestone reaches
+one of these, **stop** — propose the approach in `docs/PROGRESS.md` and confirm
+before implementing.
+
+- **(a) Stable wall identity across edge splits — decide before M5.** `CONCEPT.md
+§9.2` currently takes the pragmatic path: new edges get new ids and openings
+  re-anchor to the nearest resulting wall by `u`. True _persistent_ edge identity
+  (an opening staying bound to "the same wall" through inserts/splits/merges) is
+  the open question to resolve before openings land in M5.
+- **(b) CSG openings — post-v1.** v1 renders windows/doors as styled surface boxes
+  (`CONCEPT.md §8.3`). Introduce **no** CSG dependency in any v1 code path;
+  boolean wall cutting is deferred behind a future flag.
+- **(c) Share-link size ceiling — decide when building M6.** Define the maximum
+  encoded model size and the threshold above which sharing falls back to a file
+  (`CONCEPT.md §5` share link). Record the chosen limit in `docs/PROGRESS.md`.
 
 ---
 
@@ -159,35 +186,16 @@ npm run format      # Prettier write  (format:check to verify)
 
 ---
 
-## Progress log (append-only)
+## Progress log — pointer
 
-Update on every COMMIT. Newest last.
+The full, append-only history lives in
+[`docs/PROGRESS.md`](./docs/PROGRESS.md). **On each COMMIT:** append the complete
+entry there, then refresh the last-3 summary below (newest first). Do **not**
+inline the full log here.
 
-### M0 — Scaffold & model
+**Recent (newest first):**
 
-- **Scaffold:** React + Vite + TypeScript; ESLint (flat config) + Prettier;
-  Vitest; CI (`.github/workflows/ci.yml`: typecheck, lint, format check, test,
-  build) on push/PR; MIT `LICENSE`; English `README.md`. `CONCEPT.md` copied to
-  repo root as source of truth.
-- **Model:** `src/core/model.ts` — full `SceneModel` type set from `CONCEPT.md §3`
-  - `createEmptyScene()` factory + invariant constants (`MODEL_VERSION`,
-    `DEFAULT_STOREY_HEIGHT`, `DEFAULT_WALL_THICKNESS`). `src/core/schema.ts` — zod
-    schema mirroring the types + `parse/serialize/deserialize` helpers (the single
-    load gate).
-- **Sample:** `examples/sample-site/{local,georeferenced}.json` — fictional 40×30
-  parcel with a main house (gable, 2 storeys, door + window), a garden shed (flat
-  roof), and a context access-lane surface. Georeferenced variant uses
-  `EPSG:25832` with a synthetic origin `[500000, 5700000]` (not a real location).
-- **Tests:** `test/model.roundtrip.test.ts` — parse→serialize→parse deep-equal for
-  both samples + empty factory; invariant guards (rejects non-meter units, bad
-  coord arity, unknown feature kinds; accepts Vec2/Vec3 elevation).
-- **App shell:** `src/app/App.tsx` boots an empty canvas (`touch-action: none`)
-  and instantiates the model.
-- **Assumptions recorded:**
-  - Georeferenced sample origin `[500000, 5700000]` is arbitrary/synthetic to
-    honor the anonymization rule while still exercising CRS handling.
-  - `tsconfig` uses single-config `tsc --noEmit` typecheck (Vite/esbuild handles
-    the actual transpile) rather than project references, to keep `noEmit` clean.
-  - Sample fixture already includes `walls`/`openings`/`constraints` (features of
-    later milestones) so the M0 round-trip locks the _entire_ data contract, not
-    just the 2D subset.
+- **M0 — Scaffold & model** (2026-07-10) — Vite + React + TS scaffold, tooling,
+  CI, MIT license, README; `SceneModel` as zod schemas with `z.infer` types +
+  factory; fictional sample site (local + georeferenced); round-trip + invariant
+  tests; empty-canvas app shell. DoD met; CI green on `main`.

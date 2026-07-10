@@ -1,0 +1,7 @@
+dist
+coverage
+node_modules
+package-lock.json
+
+# Source-of-truth document — kept verbatim, not reflowed.
+CONCEPT.md

@@ -1,0 +1,36 @@
+:root {
+  --bg: #1a1d21;
+  --fg: #e6e6e6;
+  --accent: #4a90d9;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  overflow: hidden;
+}
+
+/* Canvases (SVG/WebGL) must own their touch gestures. */
+.cad-canvas {
+  touch-action: none;
+}

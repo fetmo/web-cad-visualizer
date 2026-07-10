@@ -1,0 +1,215 @@
+{
+  "version": "1.0.0",
+  "units": "m",
+  "frame": {
+    "crs": "EPSG:25832",
+    "originEN": [500000, 5700000],
+    "frontEdgeRef": {
+      "featureId": "parcel-1",
+      "edgeIndex": 0
+    },
+    "frontAngleDeg": 0
+  },
+  "terrain": {
+    "mode": "flat"
+  },
+  "features": [
+    {
+      "id": "parcel-1",
+      "kind": "parcel",
+      "label": "Sample parcel",
+      "styleRef": "style-parcel",
+      "rings": [
+        {
+          "coords": [
+            [500000, 5700000],
+            [500040, 5700000],
+            [500040, 5700030],
+            [500000, 5700030],
+            [500000, 5700000]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bld-main",
+      "kind": "building",
+      "label": "Main house",
+      "styleRef": "style-building",
+      "three": {
+        "role": "planned",
+        "levels": 2,
+        "eave": 6,
+        "ridge": 8.5,
+        "roof": {
+          "kind": "gable",
+          "ridgeAxis": "long",
+          "overhang": 0.4
+        }
+      },
+      "rings": [
+        {
+          "coords": [
+            [500008, 5700006],
+            [500020, 5700006],
+            [500020, 5700015],
+            [500008, 5700015],
+            [500008, 5700006]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bld-shed",
+      "kind": "building",
+      "label": "Garden shed",
+      "styleRef": "style-building",
+      "three": {
+        "role": "existing",
+        "levels": 1,
+        "eave": 2.6,
+        "roof": {
+          "kind": "flat"
+        }
+      },
+      "rings": [
+        {
+          "coords": [
+            [500028, 5700020],
+            [500032, 5700020],
+            [500032, 5700023],
+            [500028, 5700023],
+            [500028, 5700020]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "surf-street",
+      "kind": "surface",
+      "label": "Access lane",
+      "styleRef": "style-street",
+      "three": {
+        "thickness": 0.15
+      },
+      "rings": [
+        {
+          "coords": [
+            [500000, 5699994],
+            [500040, 5699994],
+            [500040, 5700000],
+            [500000, 5700000],
+            [500000, 5699994]
+          ]
+        }
+      ]
+    }
+  ],
+  "walls": [
+    {
+      "id": "wall-main-0",
+      "buildingId": "bld-main",
+      "alias": "front",
+      "openings": [
+        {
+          "id": "op-door-1",
+          "kind": "door",
+          "label": "Entrance",
+          "u": 0.5,
+          "w": 1.1,
+          "h": 2.1,
+          "sill": 0,
+          "styleRef": "opstyle-door"
+        }
+      ]
+    },
+    {
+      "id": "wall-main-1",
+      "buildingId": "bld-main",
+      "alias": "right",
+      "openings": []
+    },
+    {
+      "id": "wall-main-2",
+      "buildingId": "bld-main",
+      "alias": "back",
+      "openings": [
+        {
+          "id": "op-win-1",
+          "kind": "window",
+          "label": "Kitchen window",
+          "u": 0.35,
+          "w": 1.2,
+          "h": 1.3,
+          "sill": 0.9,
+          "styleRef": "opstyle-window"
+        }
+      ]
+    },
+    {
+      "id": "wall-main-3",
+      "buildingId": "bld-main",
+      "alias": "left",
+      "openings": []
+    }
+  ],
+  "constraints": [
+    {
+      "id": "con-main-in-parcel",
+      "type": "containment",
+      "subjectId": "bld-main",
+      "containerId": "parcel-1"
+    }
+  ],
+  "variants": [
+    {
+      "id": "variant-base",
+      "label": "Base design",
+      "default": true
+    }
+  ],
+  "styles": [
+    {
+      "id": "style-parcel",
+      "fill": "none",
+      "stroke": "#8a8f98",
+      "strokeWidth": 0.2
+    },
+    {
+      "id": "style-building",
+      "fill": "#c9b79c",
+      "stroke": "#6b5d4a",
+      "strokeWidth": 0.15,
+      "color": "#d8c7ac",
+      "roughness": 0.8,
+      "metalness": 0
+    },
+    {
+      "id": "style-street",
+      "fill": "#4a4e54",
+      "stroke": "#3a3e44",
+      "strokeWidth": 0.1,
+      "color": "#54585e",
+      "roughness": 0.95
+    }
+  ],
+  "openingStyles": [
+    {
+      "id": "opstyle-window",
+      "props": {
+        "glassTint": "#a9c6d9",
+        "frameColor": "#f0f0f0",
+        "frameWidth": 0.06,
+        "mullions": [2, 1]
+      }
+    },
+    {
+      "id": "opstyle-door",
+      "props": {
+        "leafColor": "#6b4a2f",
+        "handleSide": "right",
+        "handleStyle": "lever"
+      }
+    }
+  ]
+}

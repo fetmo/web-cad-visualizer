@@ -65,3 +65,38 @@ export function makeTransform(bbox: Bbox, S: number, pad: number): Transform {
     ],
   };
 }
+
+/**
+ * The local 3D frame (CONCEPT.md §4.2): a world origin and the front-edge angle.
+ * Both are metric world quantities; the mapping to Three.js units is 1:1.
+ */
+export interface LocalFrame3D {
+  /** World origin subtracted before rotation (m). */
+  readonly originEN: readonly [number, number];
+  /** Front-edge bearing in degrees; the model is rotated by −this. */
+  readonly frontAngleDeg: number;
+}
+
+/**
+ * World XY → local 3D ground plane `[x, z]` (CONCEPT.md §4.2):
+ *
+ *   local = R(−frontAngleDeg) · (worldXY − originEN);   x = cross, z = depth.
+ *
+ * Height (y, up) is added separately by the scene builder. This is a rigid
+ * transform (rotation + translation, determinant +1) — no mirror, so handedness
+ * is preserved (invariant / DoD: right-handed, front at z≈0). 1 unit = 1 meter.
+ */
+export function worldToLocal3D(
+  worldXY: readonly [number, number] | readonly [number, number, number],
+  frame: LocalFrame3D,
+): [number, number] {
+  const dx = worldXY[0] - frame.originEN[0];
+  const dy = worldXY[1] - frame.originEN[1];
+  const a = (frame.frontAngleDeg * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  // R(−a) · d
+  const x = dx * cos + dy * sin;
+  const z = -dx * sin + dy * cos;
+  return [x, z];
+}

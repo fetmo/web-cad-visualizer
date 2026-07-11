@@ -243,3 +243,66 @@ per-storey room separation; rooms survive save/load (site ↔ interior round-tri
   overlapping rooms are double-counted (can inflate `roomArea` / trip
   `overCapacity`). Fine for the v1 non-overlapping case; unioning room polygons
   before measuring is a future refinement.
+
+---
+
+## M4 — 3D core — 2026-07-11 — 4caab2722f427f805aa1883e113bcf7f63d6ad7a
+
+_(Branch `m4-3d-core` is stacked on `m3-interior` to reuse the mode-switch
+scaffolding; to be rebased onto `main` after M3 merges.)_
+
+**DoD met:** front edge at **z≈0**, **right-handed** (no mirror); **buildings sit
+on sloped terrain**; orbit + environment; **split view** (2D beside live 3D).
+Verified by unit tests + in-browser (software WebGL): extruded main house with a
+gable roof casting a shadow on the parcel ground, and the split 2D│3D layout
+updating live. 83 tests green; CI pending on the PR.
+
+**Delivered:**
+
+- `core/transform.ts` +`worldToLocal3D` (§4.2): `R(−frontAngle)·(worldXY −
+originEN) → [x, z]`, `y` = height. Rigid transform (determinant +1) → no mirror,
+  front edge at z≈0. 1 Three.js unit = 1 m.
+- `core/frame.ts`: `resolveFrame` (honors `frame.frontEdgeRef`/`originEN`/
+  `frontAngleDeg`, else detects) and `detectFrontEdge` (parcel edge nearest the
+  main building; user-overridable).
+- `core/terrain.ts`: `sampleHeight` (flat; slope via plane or gradient) +
+  `sampleFeatureBase` (terrain at footprint centroid).
+- `render3d/primitives.ts`: the **three axis mappings** (invariant #7) —
+  `extrudeFootprint` (shape in `(x,−z)`, `rotation.x=−PI/2`), `groundShape`
+  (`+PI/2`, `DoubleSide`), `gableRoof`/`flatRoof` (own `BufferGeometry`,
+  `DoubleSide`).
+- `render3d/scene.ts`: `buildScene` — buildings (extrude to eave + gable/flat
+  roof), surfaces + parcel (ground), context, on sampled base heights, in the
+  local 3D frame. The 3D scene is rebuilt from the model, never persisted
+  (invariant #5).
+- `render3d/View3D.tsx`: `WebGLRenderer` + official `OrbitControls` (r185,
+  touch/pinch), hemisphere + directional sun with soft shadows, reference grid;
+  rebuilds on store change (2D edits update 3D live); `touch-action: none`.
+- `app/App.tsx`: **2D / 3D / Split** layout + Site/Interior 2D selector.
+
+**Guard tests** (`test/frame3d.test.ts`, `test/render3d.test.ts`): front edge →
+z≈0; right-handed (triangle orientation + area preserved, no mirror);
+georeferenced origin → local `[0,0]`; front-edge detection; terrain flat/slope/
+gradient + building-on-slope base; axis-mapping guards (extrude `−PI/2`, ground
+`+PI/2` & `DoubleSide`, roof `DoubleSide`); `buildScene` composition + buildings
+raised on sloped terrain.
+
+**Decisions / assumptions:**
+
+- **Three.js r185** (satisfies r160+); official `OrbitControls` from
+  `three/examples/jsm`. Added deps: `three` (+ `@types/three`).
+- **Local frame origin** falls back to the front-edge start vertex when
+  `frame.originEN` is absent, so the front edge lands on z≈0 even for a bare
+  local sketch.
+- **Roof corners** use the footprint's local axis-aligned bbox (`FL/FR/BL/BR`) —
+  exact for frame-aligned rectangles (v1 buildings); a rotated or non-rectangular
+  footprint gets an approximate roof.
+
+**Known limitations (recorded, deferred):**
+
+- **Gable ends aren't capped:** walls extrude to the eave and the roof reaches the
+  ridge, leaving an open triangle at each gable end. Gable-end wall infill is a
+  future refinement (not required by the M4 DoD).
+- Rooms → interior walls in 3D (§8.2), openings/context styling, and the sun/
+  shadow slider are **M5**; `terrain: 'mesh'` (TIN) is deferred (M4 covers
+  flat/slope per the DoD).

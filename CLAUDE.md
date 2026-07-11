@@ -199,6 +199,11 @@ inline the full log here.
 
 **Recent (newest first):**
 
+- **M4 — 3D core** (2026-07-11) — `worldToLocal3D` (front at z≈0, right-handed) +
+  front-edge detection; terrain flat/slope base heights; Three.js (r185) scene
+  builder with the three axis mappings (extrude/ground/roof), OrbitControls, sun +
+  shadows; 2D/3D/Split layout with live 3D. 83 tests incl. front-at-z≈0,
+  right-handed, terrain, and axis-mapping guards. Verified in-browser. DoD met.
 - **M3 — Interior** (2026-07-11) — interior mode: inner-wall contour via inward
   polygon offset (`offsetRing`), draw rooms clamped to the contour with per-room
   - usable-area metrics and storeys; site/interior share one generic `PlanEditor`
@@ -209,10 +214,5 @@ inline the full log here.
   undo/redo with drag coalescing; SVG tools + toolbar + keyboard, click-to-select
   via pointer-up hit test. 56 tests incl. containment, snapping, and single-step
   drag-undo guards. Verified in-browser. DoD met.
-- **M1 — 2D core** (2026-07-11) — `transform.ts` (isolated Y-flip), `geometry.ts`
-  read-only helpers, `crs.ts` (proj4 presets, optional georeference), WKT/GeoJSON
-  import + GeoJSON/save export through the load gate, Zustand store, read-only SVG
-  site view (`touch-action:none`, view-only pan/zoom). 36 tests incl. Y-flip,
-  coordinate-preservation, and zero-proj4 guards. DoD met.
 
-_(Full history — including M0 — in [`docs/PROGRESS.md`](./docs/PROGRESS.md).)_
+_(Full history — including M0–M1 — in [`docs/PROGRESS.md`](./docs/PROGRESS.md).)_

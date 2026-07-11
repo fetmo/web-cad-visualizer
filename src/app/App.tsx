@@ -27,6 +27,18 @@ export function App(): JSX.Element {
       ? buildingId
       : (buildings[0]?.id ?? null);
 
+  // Highest storey that already has rooms in the active building. `+` exposes at
+  // most the next empty storey, so the user can't page off into empty infinity.
+  const maxRoomStorey = useMemo(() => {
+    let max = 0;
+    for (const f of scene.features) {
+      if (f.kind === 'room' && f.parentId === activeBuildingId) {
+        max = Math.max(max, f.storey ?? 0);
+      }
+    }
+    return max;
+  }, [scene.features, activeBuildingId]);
+
   const enterInterior = (): void => {
     if (buildings.length === 0) return;
     setMode('interior');
@@ -88,7 +100,11 @@ export function App(): JSX.Element {
               −
             </ModeBtn>
             <span style={{ minWidth: 14, textAlign: 'center' }}>{storey}</span>
-            <ModeBtn active={false} onClick={() => setStorey((s) => s + 1)}>
+            <ModeBtn
+              active={false}
+              disabled={storey >= maxRoomStorey + 1}
+              onClick={() => setStorey((s) => s + 1)}
+            >
               +
             </ModeBtn>
           </div>

@@ -11,6 +11,7 @@ import { PlanEditor } from './PlanEditor.tsx';
 import type { DrawTool } from './PlanEditor.tsx';
 import { EmptyCanvas } from './EmptyCanvas.tsx';
 import { MetricsPanel } from './MetricsPanel.tsx';
+import { canDeleteSiteFeature } from './sitePolicy.ts';
 
 const BASE_SCALE = 12; // px per meter (base; the SVG then fits to its container)
 const PAD_M = 3; // world padding, meters
@@ -51,6 +52,7 @@ export function SiteView(): JSX.Element {
       transform={transform}
       features={siteFeatures}
       drawTools={DRAW_TOOLS}
+      canDelete={canDeleteSiteFeature}
       containment={
         containment
           ? { ring: containment.ring, kinds: [...containment.kinds] }

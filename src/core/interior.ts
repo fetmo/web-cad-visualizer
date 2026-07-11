@@ -58,6 +58,9 @@ export function computeInteriorMetrics(
   const usableArea = inner ? shoelaceArea(inner) : 0;
 
   const rooms = roomsOf(scene, buildingId, storey);
+  // Plain sum of footprints: overlapping rooms are double-counted (which can
+  // inflate roomArea and trip overCapacity). Fine for the v1 non-overlapping
+  // case; unioning room polygons before measuring is a future refinement.
   let roomArea = 0;
   for (const r of rooms) {
     if (r.rings[0]) roomArea += shoelaceArea(r.rings[0]);

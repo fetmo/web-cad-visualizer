@@ -49,6 +49,8 @@ export interface PlanEditorConfig {
   /** Features to render and allow selecting/editing (a subset of the model). */
   features: Feature[];
   drawTools: DrawTool[];
+  /** Whether a feature may be deleted (default: all). Guards e.g. the parcel. */
+  canDelete?: (f: Feature) => boolean;
   /** Clamp created/edited features of these kinds inside `ring`. */
   containment?: { ring: Ring; kinds: FeatureKind[] };
   /** Drawn beneath the features (e.g. inner-wall contour, building outline). */
@@ -97,6 +99,7 @@ export function PlanEditor(config: PlanEditorConfig): JSX.Element {
     transform,
     features,
     drawTools,
+    canDelete,
     containment,
     underlay,
     overlay,
@@ -156,14 +159,17 @@ export function PlanEditor(config: PlanEditorConfig): JSX.Element {
         selectedId &&
         visibleIds.has(selectedId)
       ) {
-        e.preventDefault();
-        store.deleteFeature(selectedId);
-        setSelectedId(null);
+        const f = features.find((x) => x.id === selectedId);
+        if (f && (!canDelete || canDelete(f))) {
+          e.preventDefault();
+          store.deleteFeature(selectedId);
+          setSelectedId(null);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [store, selectedId, visibleIds]);
+  }, [store, selectedId, visibleIds, features, canDelete]);
 
   const fit = (): Fit | null => {
     const rect = svgRef.current?.getBoundingClientRect();
@@ -373,6 +379,7 @@ export function PlanEditor(config: PlanEditorConfig): JSX.Element {
   const selected = selectedId
     ? features.find((f) => f.id === selectedId)
     : null;
+  const selectedDeletable = !!selected && (!canDelete || canDelete(selected));
 
   return (
     <div style={{ position: 'relative', height: '100%', width: '100%' }}>
@@ -456,9 +463,11 @@ export function PlanEditor(config: PlanEditorConfig): JSX.Element {
         canRedo={store.future.length > 0}
         onUndo={store.undo}
         onRedo={store.redo}
-        canDelete={!!selectedId && visibleIds.has(selectedId)}
+        canDelete={
+          !!selectedId && visibleIds.has(selectedId) && selectedDeletable
+        }
         onDelete={() => {
-          if (selectedId) {
+          if (selectedId && selectedDeletable) {
             store.deleteFeature(selectedId);
             setSelectedId(null);
           }

@@ -228,3 +228,18 @@ per-storey room separation; rooms survive save/load (site ↔ interior round-tri
 - **Deferred:** dragging exterior building walls does not yet re-offset the inner
   contour live in interior mode (re-enter interior to refresh); room resize is
   via corner drag only (no partition-wall tool). Not required by the M3 DoD.
+
+**Post-review (PR #3):**
+
+- **Fixed a regression:** the PlanEditor refactor dropped M2's parcel-delete
+  guard, making the site boundary deletable. Restored via a `canDelete?(f)`
+  predicate on `PlanEditorConfig`; `SiteView` marks the parcel protected
+  (`sitePolicy.ts`), guarding both the Delete button and the Delete/Backspace
+  key. Regression test added; verified in-browser (parcel selects but Delete is
+  disabled and the key is a no-op).
+- **Storey `+` is capped** at the highest room storey + 1, so the user can add
+  the next storey but not page off into empty infinity.
+- **Known limitation (recorded):** `roomArea` sums room footprints, so
+  overlapping rooms are double-counted (can inflate `roomArea` / trip
+  `overCapacity`). Fine for the v1 non-overlapping case; unioning room polygons
+  before measuring is a future refinement.

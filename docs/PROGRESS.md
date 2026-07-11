@@ -243,3 +243,21 @@ per-storey room separation; rooms survive save/load (site ↔ interior round-tri
   overlapping rooms are double-counted (can inflate `roomArea` / trip
   `overCapacity`). Fine for the v1 non-overlapping case; unioning room polygons
   before measuring is a future refinement.
+
+---
+
+## Infra — Hosting / deployment — 2026-07-11
+
+Roadmap addition (not a milestone): decided how the app is hosted. Because it is
+a **pure static SPA** (invariant #10), any static host works — `npm run build` →
+serve `dist/`. `vite.config.ts` already uses `base: './'` so the build runs at a
+domain root or any sub-path.
+
+- **Chosen for now: GitHub Pages**, deployed from CI
+  (`.github/workflows/deploy.yml`, `actions/deploy-pages`) on push to `main`.
+  Zero new accounts; requires a one-time repo setting (Settings → Pages → Source
+  → "GitHub Actions"). Documented in `docs/DEPLOY.md`.
+- **Future option: Cloudflare Pages** — a no-code-change switch if we need custom
+  headers (COOP/COEP) or per-PR preview deployments, which GitHub Pages can't do.
+- No server rewrite rules needed: share links live in the URL fragment (`#d=…`),
+  which never hits the server. No SPA 404 fallback needed yet (no client router).

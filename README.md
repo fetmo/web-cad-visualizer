@@ -41,6 +41,15 @@ A fully **fictional** reference site lives in
 georeferenced variant. It is the acceptance fixture used throughout development.
 The project references **no real places or coordinates** anywhere.
 
+## Deployment
+
+The app is a pure static SPA, so `npm run build` produces a `dist/` folder that
+any static host can serve. It ships with a **GitHub Pages** workflow
+(`.github/workflows/deploy.yml`) that deploys on every push to `main` — enable it
+once via **Settings → Pages → Source → “GitHub Actions”**. See
+[`docs/DEPLOY.md`](./docs/DEPLOY.md) for details and the future Cloudflare Pages
+option.
+
 ## License
 
 [MIT](./LICENSE).

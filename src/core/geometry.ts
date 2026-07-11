@@ -43,6 +43,23 @@ export function shoelaceArea(ring: Ring): number {
 }
 
 /**
+ * Signed polygon area (m²). Positive = counter-clockwise winding in the model's
+ * Y-up world, negative = clockwise. Used to orient rings for offsetting.
+ */
+export function signedArea(ring: Ring): number {
+  const c = ring.coords;
+  const n = c.length;
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const p = c[i];
+    const q = c[(i + 1) % n];
+    if (!p || !q) continue;
+    sum += p[0] * q[1] - q[0] * p[1];
+  }
+  return sum / 2;
+}
+
+/**
  * Area-weighted polygon centroid (world meters). Falls back to the vertex mean
  * for degenerate (zero-area) rings.
  */
@@ -204,4 +221,93 @@ export function nearestPointOnRing(ring: Ring, p: Coord): [number, number] {
     }
   }
   return best;
+}
+
+/** Unique vertices of a ring (drops the trailing closing coord if present). */
+function uniqueVertices(ring: Ring): [number, number][] {
+  const c = ring.coords;
+  const verts = c.map((p): [number, number] => [p[0], p[1]]);
+  const first = verts[0];
+  const last = verts[verts.length - 1];
+  if (
+    verts.length > 1 &&
+    first &&
+    last &&
+    first[0] === last[0] &&
+    first[1] === last[1]
+  ) {
+    verts.pop();
+  }
+  return verts;
+}
+
+/** Intersection of two lines given as point + direction, or `null` if parallel. */
+function lineIntersect(
+  p: [number, number],
+  d: [number, number],
+  q: [number, number],
+  e: [number, number],
+): [number, number] | null {
+  const denom = d[0] * e[1] - d[1] * e[0];
+  if (Math.abs(denom) < 1e-12) return null;
+  const t = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / denom;
+  return [p[0] + t * d[0], p[1] + t * d[1]];
+}
+
+/**
+ * Offset a simple polygon ring inward by `distance` meters (e.g. the inner wall
+ * contour, CONCEPT.md §7). Each edge is moved toward the interior by `distance`
+ * and consecutive offset edges are re-intersected to form the new vertices.
+ *
+ * Correct for convex polygons (v1 buildings are rectangles). Returns `null` if
+ * the offset collapses or inverts the polygon (distance ≥ half the smallest
+ * dimension) — the caller should treat that as "no usable interior".
+ */
+export function offsetRing(ring: Ring, distance: number): Ring | null {
+  let verts = uniqueVertices(ring);
+  if (verts.length < 3) return null;
+  // Orient counter-clockwise so the interior is to the left of each edge.
+  if (signedArea(ring) < 0) verts = verts.reverse();
+
+  const n = verts.length;
+  type Line = { p: [number, number]; d: [number, number] };
+  const offsetLines: Line[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = verts[i]!;
+    const b = verts[(i + 1) % n]!;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-12) return null;
+    const dir: [number, number] = [dx / len, dy / len];
+    // Inward (left) normal for a CCW polygon.
+    const nrm: [number, number] = [-dir[1], dir[0]];
+    offsetLines.push({
+      p: [a[0] + nrm[0] * distance, a[1] + nrm[1] * distance],
+      d: dir,
+    });
+  }
+
+  const out: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const prev = offsetLines[(i - 1 + n) % n]!;
+    const cur = offsetLines[i]!;
+    const x = lineIntersect(prev.p, prev.d, cur.p, cur.d);
+    if (!x) return null;
+    out.push(x);
+  }
+
+  // Each offset edge must still run in its original direction. If any edge
+  // reversed, the offset distance exceeded the shape's local inradius and the
+  // polygon has collapsed/inverted (e.g. a 4 m square offset inward by 3 m).
+  for (let i = 0; i < n; i++) {
+    const a = out[i]!;
+    const b = out[(i + 1) % n]!;
+    const dir = offsetLines[i]!.d;
+    if ((b[0] - a[0]) * dir[0] + (b[1] - a[1]) * dir[1] <= 1e-9) return null;
+  }
+
+  const result: Ring = { coords: [...out, out[0]!] };
+  if (shoelaceArea(result) < 1e-9) return null;
+  return result;
 }

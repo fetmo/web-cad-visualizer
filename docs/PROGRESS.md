@@ -175,3 +175,71 @@ from footprints (correct once holes land); pan/zoom is preserved across edits
 (refit is now the explicit **Fit** button, not an auto-reset on every bbox
 change); the global key handler ignores keystrokes while an editable element is
 focused (guards a future inspector/label input).
+
+---
+
+## M3 — Interior — 2026-07-11 — 6c631e1480852821e4002f603f7bd35ad0366f77
+
+**DoD met:** rooms stay inside the exterior walls · per-room areas correct ·
+round-trips to site. Verified in-browser: entering interior on the main house
+shows Usable 98.2 m² (= 11.52 × 8.52 inner contour); drawing rooms updates
+per-room area labels (5.1 m²) and Usable/Rooms/Free live; a room dragged 300 px
+past the wall clamps to the inner contour (0 px overflow); switching back to site
+leaves the building intact and does not show rooms. 65 tests green; CI pending
+on the PR.
+
+**Delivered:**
+
+- `core/geometry.ts` (+): `signedArea`; `offsetRing(ring, d)` — inward polygon
+  offset by edge-offset + re-intersection, with collapse/inversion detection via
+  edge-direction reversal (a 4 m square offset inward by 3 m returns `null`).
+- `core/interior.ts`: `innerContour` (footprint offset by wall thickness),
+  `roomsOf` (per building + storey), `computeInteriorMetrics` (usable / room /
+  remaining + `overCapacity`).
+- `render2d/PlanEditor.tsx`: the generic 2D editor extracted from SiteView
+  (pan/zoom, draw-rect, vertex-drag, select, snap, containment, undo/redo). Site
+  and interior now share **one** editor, parameterized by a small config
+  (`features`, `drawTools`, `containment`, `underlay`/`overlay`, metrics,
+  toolbar extras). `SiteView`/`InteriorView` are thin config providers;
+  `EmptyCanvas` + `MetricsPanel` are shared components.
+- Interior view: rooms are contained by the inner contour, snap to inner walls +
+  grid, and show centroid area labels; the building renders as a wall band +
+  floor. Site mode no longer renders `room` features.
+- `app/App.tsx`: Site/Interior mode switch, building picker, storey ± control; a
+  mode/building/storey change remounts the editor (re-fits the view via a `key`).
+
+**Guard tests (`test/interior.test.ts`):** `offsetRing` insets to correct
+dimensions and rejects collapse; the inner contour lies inside the outer; a room
+clamped to the inner contour stays inside; interior metrics usable/sum/remaining;
+per-storey room separation; rooms survive save/load (site ↔ interior round-trip).
+
+**Decisions / assumptions:**
+
+- **Rooms are plain features** (`kind:'room'`, `parentId` = building, optional
+  `storey`; storey defaults to 0). No wall/opening identity yet — that is M5 and
+  the open "stable wall identity" decision, untouched here.
+- **Inner contour = outer footprint offset by `DEFAULT_WALL_THICKNESS` (0.24 m).**
+  `offsetRing` is correct for convex polygons (v1 buildings are rectangles);
+  non-convex offsetting can self-intersect — deferred with buildings staying
+  rectangular in v1. A building too small for an interior shows a message.
+- **One shared editor.** The M2 SiteView interaction was generalized into
+  `PlanEditor` rather than duplicated for interior — the reuse a reviewer would
+  otherwise flag.
+- **Deferred:** dragging exterior building walls does not yet re-offset the inner
+  contour live in interior mode (re-enter interior to refresh); room resize is
+  via corner drag only (no partition-wall tool). Not required by the M3 DoD.
+
+**Post-review (PR #3):**
+
+- **Fixed a regression:** the PlanEditor refactor dropped M2's parcel-delete
+  guard, making the site boundary deletable. Restored via a `canDelete?(f)`
+  predicate on `PlanEditorConfig`; `SiteView` marks the parcel protected
+  (`sitePolicy.ts`), guarding both the Delete button and the Delete/Backspace
+  key. Regression test added; verified in-browser (parcel selects but Delete is
+  disabled and the key is a no-op).
+- **Storey `+` is capped** at the highest room storey + 1, so the user can add
+  the next storey but not page off into empty infinity.
+- **Known limitation (recorded):** `roomArea` sums room footprints, so
+  overlapping rooms are double-counted (can inflate `roomArea` / trip
+  `overCapacity`). Fine for the v1 non-overlapping case; unioning room polygons
+  before measuring is a future refinement.

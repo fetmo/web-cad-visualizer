@@ -20,6 +20,7 @@ import {
 } from '../src/core/edit.ts';
 import { computeSiteMetrics } from '../src/core/metrics.ts';
 import { makeTransform } from '../src/core/transform.ts';
+import { canDeleteSiteFeature } from '../src/render2d/sitePolicy.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sampleDir = resolve(here, '../examples/sample-site');
@@ -125,6 +126,17 @@ describe('edit ops (pure)', () => {
     ]);
     const shed = next.features.find((f) => f.id === 'bld-shed')!;
     expect(shoelaceArea(shed.rings[0]!)).toBeCloseTo(36, 9);
+  });
+});
+
+describe('site delete protection (regression: parcel is not deletable)', () => {
+  it('never offers the parcel as deletable, but allows other features', () => {
+    const parcel = local.features.find((f) => f.kind === 'parcel')!;
+    const building = local.features.find((f) => f.kind === 'building')!;
+    const surface = local.features.find((f) => f.kind === 'surface')!;
+    expect(canDeleteSiteFeature(parcel)).toBe(false);
+    expect(canDeleteSiteFeature(building)).toBe(true);
+    expect(canDeleteSiteFeature(surface)).toBe(true);
   });
 });
 

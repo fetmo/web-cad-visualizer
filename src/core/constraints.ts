@@ -13,6 +13,13 @@ import { nearestPointOnRing, pointInPolygon } from './geometry.ts';
  * Containment (CONCEPT.md §11): keep `p` inside the `container` ring. If `p` is
  * already inside (or on the boundary) it is returned unchanged; otherwise it is
  * clamped to the nearest point on the container boundary.
+ *
+ * LIMITATION: this clamps a single point and assumes a (roughly) convex
+ * container. For a non-convex parcel (e.g. an L-shape) the nearest-boundary
+ * point can land in a concavity, and a rectangle whose two corners are each
+ * clamped independently can still bulge outside the parcel. Adequate for v1's
+ * rectangle-on-convex-parcel case; a general fix (clip the drawn polygon to the
+ * parcel, or reject the draw) is deferred. Tracked in docs/PROGRESS.md.
  */
 export function clampInside(p: Coord, container: Ring): [number, number] {
   if (pointInPolygon(container, p)) return [p[0], p[1]];

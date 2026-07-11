@@ -147,4 +147,14 @@ describe('metrics: live site metrics (CONCEPT.md §6)', () => {
     expect(m.builtArea).toBeCloseTo(220, 6);
     expect(m.buildingCount).toBe(3);
   });
+
+  it('subtracts interior rings (holes) from footprint area', () => {
+    // 10×10 outer (100 m²) with a 2×2 courtyard hole (4 m²) → net 96 m².
+    const withHole = {
+      ...makeFeature('building', rectangleRing([0, 0], [10, 10])),
+      rings: [rectangleRing([0, 0], [10, 10]), rectangleRing([2, 2], [4, 4])],
+    };
+    const m = computeSiteMetrics(addFeature(local, withHole));
+    expect(m.builtArea).toBeCloseTo(120 + 96, 6); // sample 120 + net 96
+  });
 });

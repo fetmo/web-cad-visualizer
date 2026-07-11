@@ -23,7 +23,11 @@ const BASE_SCALE = 12; // px per meter (base; the SVG then fits to its container
 const PAD_M = 3; // world padding, meters
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 12;
-const GRID_M = 0.25; // snap grid, meters (CONCEPT.md §6)
+// Two distinct grids: a fine snap lattice (CONCEPT.md §6, "e.g. 0.25 m") and a
+// coarser reference grid drawn on the canvas. They are intentionally different —
+// snapping is finer than the visible reference — so keep them named together.
+const GRID_SNAP_M = 0.25; // fine snap lattice, meters
+const GRID_MAJOR_M = 5; // visible reference grid spacing, meters
 const SNAP_PX = 14; // snap radius, display pixels
 const HANDLE_PX = 9; // vertex handle radius, display pixels
 
@@ -118,14 +122,25 @@ function SiteEditor({
     [scene.features],
   );
 
-  // Reset the viewBox when the transform (bbox) changes shape substantially.
-  useEffect(() => {
-    setView((v) => (v.w === W && v.h === H ? v : { x: 0, y: 0, w: W, h: H }));
-  }, [W, H]);
+  // The initial view is fitted once (via the useState initializer). We do NOT
+  // auto-refit on bbox changes: that would snap the viewport back to full extent
+  // mid-edit and discard the user's pan/zoom. Refitting is an explicit action
+  // (the "Fit" button) — see fitView below.
+  const fitView = (): void => setView({ x: 0, y: 0, w: W, h: H });
 
   // Keyboard: undo/redo, delete, escape.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      // Don't hijack keys while the user is typing in an editable element.
+      const t = e.target as HTMLElement | null;
+      if (
+        t &&
+        (t.tagName === 'INPUT' ||
+          t.tagName === 'TEXTAREA' ||
+          t.isContentEditable)
+      ) {
+        return;
+      }
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -185,7 +200,11 @@ function SiteEditor({
       const ring = feat.rings[0];
       if (ring) for (const c of ring.coords) corners.push(c);
     }
-    const snapped = snapPoint(world, { corners, grid: GRID_M, tolerance });
+    const snapped = snapPoint(world, {
+      corners,
+      grid: GRID_SNAP_M,
+      tolerance,
+    });
     if (kind === 'building' && parcel?.rings[0]) {
       return clampInside(snapped.point, parcel.rings[0]);
     }
@@ -444,6 +463,7 @@ function SiteEditor({
             setSelectedId(null);
           }
         }}
+        onFit={fitView}
       />
       <MetricsPanel metrics={metrics} />
     </div>
@@ -456,13 +476,12 @@ function isParcel(id: string, scene: SceneModel): boolean {
 
 function GridLayer({ transform }: { transform: Transform }): JSX.Element {
   const { bbox } = transform;
-  const step = 5; // meters
+  const step = GRID_MAJOR_M; // visible reference grid
   const lines: JSX.Element[] = [];
   const x0 = Math.floor(bbox.minx / step) * step;
   const y0 = Math.floor(bbox.miny / step) * step;
   for (let x = x0; x <= bbox.maxx; x += step) {
-    const [px] = transform.toPixel([x, bbox.miny]);
-    const [, py1] = transform.toPixel([x, bbox.miny]);
+    const [px, py1] = transform.toPixel([x, bbox.miny]);
     const [, py2] = transform.toPixel([x, bbox.maxy]);
     lines.push(
       <line
@@ -615,6 +634,7 @@ function Toolbar({
   onRedo,
   canDelete,
   onDelete,
+  onFit,
 }: {
   tool: Tool;
   setTool: (t: Tool) => void;
@@ -624,6 +644,7 @@ function Toolbar({
   onRedo: () => void;
   canDelete: boolean;
   onDelete: () => void;
+  onFit: () => void;
 }): JSX.Element {
   return (
     <div
@@ -664,6 +685,10 @@ function Toolbar({
       </ToolBtn>
       <ToolBtn active={false} disabled={!canDelete} onClick={onDelete}>
         Delete
+      </ToolBtn>
+      <span style={{ width: 1, background: '#2c3036', margin: '2px 2px' }} />
+      <ToolBtn active={false} onClick={onFit}>
+        Fit
       </ToolBtn>
     </div>
   );

@@ -155,3 +155,23 @@ snapping; undo/redo deep-equal round-trip and single-step drag coalescing
 - **Deferred to later milestones:** polygon-draw tool and insert/delete-vertex
   (rectangle draw + vertex drag cover the M2 DoD); anchor constraints (M2 ships
   containment + snapping; anchoring lands with the features that need it).
+
+**Known limitations (from PR #2 review — recorded, fixes deferred):**
+
+- **Containment assumes a (roughly) convex parcel.** `clampInside` clamps a
+  single point to the nearest boundary edge, and the draw path clamps the two
+  rectangle corners independently. For a non-convex parcel (e.g. an L-shape) a
+  clamped corner can land in a concavity and the axis-aligned rectangle can still
+  bulge outside. The "0 px overflow" result holds for convex/rectangular parcels,
+  not the general case. A real fix (clip the drawn polygon to the parcel, or
+  reject the draw) is deferred.
+- **Two grids by design:** a `0.25 m` fine **snap** lattice (`GRID_SNAP_M`,
+  CONCEPT.md §6) and a `5 m` **visible reference** grid (`GRID_MAJOR_M`). They are
+  intentionally different (fine snap, coarse reference); named together in
+  `SiteView.tsx` so the relationship is explicit.
+
+**Post-review polish (PR #2):** metrics now subtract interior-ring (hole) areas
+from footprints (correct once holes land); pan/zoom is preserved across edits
+(refit is now the explicit **Fit** button, not an auto-reset on every bbox
+change); the global key handler ignores keystrokes while an editable element is
+focused (guards a future inspector/label input).

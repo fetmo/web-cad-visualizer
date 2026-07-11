@@ -3,8 +3,24 @@
  * ratio. Pure derivations over the model in world meters — recomputed on demand,
  * never stored (CLAUDE.md #1).
  */
-import type { SceneModel } from './model.ts';
+import type { Feature, SceneModel } from './model.ts';
 import { shoelaceArea } from './geometry.ts';
+
+/**
+ * Net footprint area (m²): the outer ring minus any interior rings (holes /
+ * courtyards). v1 buildings are rectangles with no holes, but computing the net
+ * area now keeps coverage correct once openings/holes land.
+ */
+function footprintArea(feature: Feature): number {
+  const outer = feature.rings[0];
+  if (!outer) return 0;
+  let area = shoelaceArea(outer);
+  for (let i = 1; i < feature.rings.length; i++) {
+    const hole = feature.rings[i];
+    if (hole) area -= shoelaceArea(hole);
+  }
+  return Math.max(0, area);
+}
 
 export interface SiteMetrics {
   /** Parcel footprint area (m²); 0 if there is no parcel. */
@@ -20,12 +36,12 @@ export interface SiteMetrics {
 
 export function computeSiteMetrics(scene: SceneModel): SiteMetrics {
   const parcel = scene.features.find((f) => f.kind === 'parcel');
-  const parcelArea = parcel?.rings[0] ? shoelaceArea(parcel.rings[0]) : 0;
+  const parcelArea = parcel ? footprintArea(parcel) : 0;
 
   const buildings = scene.features.filter((f) => f.kind === 'building');
   let builtArea = 0;
   for (const b of buildings) {
-    if (b.rings[0]) builtArea += shoelaceArea(b.rings[0]);
+    builtArea += footprintArea(b);
   }
 
   return {

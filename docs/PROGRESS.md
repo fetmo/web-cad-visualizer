@@ -54,3 +54,52 @@ suite; app shell that boots an empty `touch-action: none` canvas.
 `CLAUDE.md` (stable wall identity → decide before M5; CSG openings → post-v1;
 share-link size ceiling → decide in M6). Georeferenced sample origin is
 synthetic and not a real location.
+
+---
+
+## M1 — 2D core — 2026-07-11 — a097c85b4cf45740160d2cca2cb59cb697324683
+
+**DoD met:** the sample imports (WKT + GeoJSON, CRS detected when present) ·
+renders to scale in site mode (verified in-browser: parcel/buildings/surface,
+corner points, edge-length labels, area metrics — 1200 m² parcel, 120 m² built,
+10% coverage) · GeoJSON export → import preserves every coordinate for both
+samples · save/load reproduces the model exactly · 36 tests green · CI green.
+
+**Delivered:**
+
+- `core/transform.ts` — `makeTransform(bbox, S, pad) → { tx, ty, toPixel,
+inverse, W, H }`; the Y-flip is isolated here (invariant #3). Pure, no React.
+- `core/geometry.ts` — read-only helpers: `shoelaceArea`, `centroid`,
+  `edgeLengths`, `distance`, `bboxOfCoords`/`bboxOfFeatures` (elevation ignored;
+  `longAxis`/`offset` deferred to M2/M3).
+- `core/crs.ts` — proj4 presets (`local`, `EPSG:25832`, `EPSG:25833`,
+  `EPSG:4326`), `detectCrsFromGeoJSON`/`normalizeCrs`, `reproject`, `isLocal`.
+  Local/equal CRSs return coordinates untouched with no proj4 call (invariant #4).
+- `parse/import.ts` — `geoJSONToScene` (CRS detect, optional Z) and `wktToScene`
+  (POLYGON/MULTIPOLYGON, optional Z); both validate through the schema load gate.
+- `export/geojson.ts` — `sceneToGeoJSON` (coordinate-exact; emits a `crs` member
+  only when georeferenced; carries id/kind/label/styleRef/parentId/storey).
+  `export/save.ts` — `toSaveFile`/`fromSaveFile` + DOM-guarded download helpers.
+- `app/store.ts` — single Zustand store holding the `SceneModel` (no undo/redo);
+  `app/sampleScene.ts` seeds the bundled local sample through the load gate.
+- `render2d/SiteView.tsx` — SVG site view with `touch-action: none` and view-only
+  pan / pinch / wheel zoom (no editing). `App.tsx` reads from the store.
+
+**Guard tests:** Y-flip round-trip + north-up + scale-correctness
+(`test/transform.test.ts`); GeoJSON coordinate-preservation for local + geo
+(`test/import-export.test.ts`); CRS-optional = zero proj4 calls with proj4 mocked
+(`test/crs-optional.test.ts`); save/load deep-equal; CRS reproject round-trip
+(`test/crs.test.ts`); geometry areas/lengths (`test/geometry.test.ts`); WKT import.
+
+**Decisions / assumptions:**
+
+- GeoJSON is exported in the model's **own CRS** (no reprojection to WGS84) so
+  export → import is coordinate-exact; a `crs` member records the CRS. This keeps
+  the round-trip lossless and honors "world coordinates are the source of truth".
+- `tsconfig` `include` gained `examples/` so the app can bundle the sample scene
+  through a normal JSON import (still validated via `parseScene`).
+- Added deps: `proj4` (+ `@types/proj4`) for CRS, `zustand` for the store.
+- **Deferred:** import/load **error UX** — `store.importGeoJSON`/`loadFromSaveFile`
+  currently throw on invalid input; user-facing error handling arrives with the
+  import UI (M2/M6). WKT parsing covers POLYGON/MULTIPOLYGON without nested holes
+  (GeoJSON is the primary import path).

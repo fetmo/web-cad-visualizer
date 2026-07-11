@@ -195,6 +195,11 @@ inline the full log here.
 
 **Recent (newest first):**
 
+- **M1 — 2D core** (2026-07-11) — `transform.ts` (isolated Y-flip), `geometry.ts`
+  read-only helpers, `crs.ts` (proj4 presets, optional georeference), WKT/GeoJSON
+  import + GeoJSON/save export through the load gate, Zustand store, read-only SVG
+  site view (`touch-action:none`, view-only pan/zoom). 36 tests incl. Y-flip,
+  coordinate-preservation, and zero-proj4 guards. DoD met.
 - **M0 — Scaffold & model** (2026-07-10) — Vite + React + TS scaffold, tooling,
   CI, MIT license, README; `SceneModel` as zod schemas with `z.infer` types +
   factory; fictional sample site (local + georeferenced); round-trip + invariant

@@ -36,7 +36,7 @@ export function App(): JSX.Element {
         </span>
       </header>
       <main style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-        <SiteView scene={scene} />
+        <SiteView />
       </main>
     </div>
   );

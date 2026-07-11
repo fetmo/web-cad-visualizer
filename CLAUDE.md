@@ -112,6 +112,10 @@ derivations. Undo/redo is a command/patch stack over the model. Save/load is ful
   (a VERIFY-green slice per commit where practical).
 - **Branches:** one milestone per branch (e.g. `m4-3d-core`), PR into `main`, CI
   green before merge.
+- **Remote actions need explicit approval.** Never merge a PR, force-push,
+  close/reopen a PR, or take any other hard-to-reverse remote action without the
+  user's explicit go-ahead for that specific action — even after green CI. Open
+  the PR, report that checks pass, and hand off for review.
 - **Tests:** Vitest. Every milestone adds tests for its DoD and at least one
   invariant-guard test that fails if the invariant is violated (Y-flip,
   world-coords-only, DoubleSide, containment, …).
@@ -195,6 +199,11 @@ inline the full log here.
 
 **Recent (newest first):**
 
+- **M2 — 2D editor** (2026-07-11) — draw building/surface rectangles, grid +
+  corner snapping, parcel containment (buildings), live metrics, command/patch
+  undo/redo with drag coalescing; SVG tools + toolbar + keyboard, click-to-select
+  via pointer-up hit test. 56 tests incl. containment, snapping, and single-step
+  drag-undo guards. Verified in-browser. DoD met.
 - **M1 — 2D core** (2026-07-11) — `transform.ts` (isolated Y-flip), `geometry.ts`
   read-only helpers, `crs.ts` (proj4 presets, optional georeference), WKT/GeoJSON
   import + GeoJSON/save export through the load gate, Zustand store, read-only SVG

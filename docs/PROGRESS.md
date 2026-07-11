@@ -103,3 +103,55 @@ inverse, W, H }`; the Y-flip is isolated here (invariant #3). Pure, no React.
   currently throw on invalid input; user-facing error handling arrives with the
   import UI (M2/M6). WKT parsing covers POLYGON/MULTIPOLYGON without nested holes
   (GeoJSON is the primary import path).
+
+---
+
+## M2 — 2D editor — 2026-07-11 — ef00f94ca3302f6aafd98e43cfc6e9605b7f7cfc
+
+**DoD met:** draw a building constrained to the parcel · metrics update live ·
+undo works. Verified in-browser: drawing a building took Built 120 → 147.3 m²
+(coverage 10 → 12.3%) instantly; Undo restored 120 m²/10%; a rectangle dragged
+250 px past the east boundary was clamped to the parcel (0 px overflow);
+click-to-select, vertex-drag (single undo step), and deselect all work. 56 tests
+green; CI pending on the PR.
+
+**Delivered:**
+
+- `core/geometry.ts` (+): `pointInPolygon`, `pointOnSegment` (zero-length safe),
+  `nearestPointOnSegment`/`nearestPointOnRing` — containment + hit-test math.
+- `core/constraints.ts`: `clampInside` (containment) and `snapPoint`
+  (grid + corner; corners take priority). `core/ids.ts`: stable id helpers.
+- `core/edit.ts`: pure `SceneModel → SceneModel` ops — `addFeature`,
+  `deleteFeature` (removes children), `replaceFeatureRings`, `moveVertex`
+  (keeps closed rings closed), `rectangleRing`, `makeFeature`.
+- `core/metrics.ts`: `computeSiteMetrics` (parcel / built / coverage / free).
+- `app/store.ts`: command/patch **undo/redo** stack + transient-edit API
+  (`beginTransientEdit` / `liveMoveVertex` / `endTransientEdit`) that coalesces a
+  drag into one undo step.
+- `render2d/SiteView.tsx`: tools (select · draw building/surface rectangle),
+  5 m grid, vertex-drag editing, delete, toolbar with Undo/Redo, keyboard
+  (Ctrl/⌘+Z, Shift+Ctrl/⌘+Z, Escape, Delete). `touch-action: none`,
+  finger-sized handles, view-only pan/pinch/zoom retained from M1.
+
+**Guard tests:** containment clamps an outside point inside the parcel
+(`test/editor.test.ts`); screen→world via the inverse transform; grid + corner
+snapping; undo/redo deep-equal round-trip and single-step drag coalescing
+(`test/history.test.ts`); live metrics update on add.
+
+**Decisions / assumptions:**
+
+- **Undo/redo = snapshot stack.** Each edit computes a new immutable `SceneModel`
+  (core/edit.ts) and the store keeps past/future model snapshots — the simplest
+  correct "command/patch over the model" for v1 (history capped at 100).
+- **Continuous drags coalesce** to one undo entry via the transient-edit API, so
+  a vertex drag isn't dozens of history steps.
+- **Click-to-select is done on pointer-up via a `data-feature-id` hit test**, not
+  the DOM `click` event: `setPointerCapture` (needed for smooth pan/drag)
+  retargets `click` to the `<svg>`, so `onClick` on a polygon never fires.
+- **Containment applies to buildings only**; context `surface`s may lie outside
+  the parcel (CONCEPT.md §3), so they are snapped but not clamped.
+- Recorded a working-agreement rule in `CLAUDE.md`: no merges / force-pushes /
+  other irreversible remote actions without explicit approval.
+- **Deferred to later milestones:** polygon-draw tool and insert/delete-vertex
+  (rectangle draw + vertex drag cover the M2 DoD); anchor constraints (M2 ships
+  containment + snapping; anchoring lands with the features that need it).

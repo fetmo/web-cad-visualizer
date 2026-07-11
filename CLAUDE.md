@@ -199,6 +199,11 @@ inline the full log here.
 
 **Recent (newest first):**
 
+- **M3 — Interior** (2026-07-11) — interior mode: inner-wall contour via inward
+  polygon offset (`offsetRing`), draw rooms clamped to the contour with per-room
+  - usable-area metrics and storeys; site/interior share one generic `PlanEditor`
+    (SiteView interaction generalized); Site/Interior mode switch. 65 tests incl.
+    offset, containment, and round-trip guards. Verified in-browser. DoD met.
 - **M2 — 2D editor** (2026-07-11) — draw building/surface rectangles, grid +
   corner snapping, parcel containment (buildings), live metrics, command/patch
   undo/redo with drag coalescing; SVG tools + toolbar + keyboard, click-to-select
@@ -209,7 +214,5 @@ inline the full log here.
   import + GeoJSON/save export through the load gate, Zustand store, read-only SVG
   site view (`touch-action:none`, view-only pan/zoom). 36 tests incl. Y-flip,
   coordinate-preservation, and zero-proj4 guards. DoD met.
-- **M0 — Scaffold & model** (2026-07-10) — Vite + React + TS scaffold, tooling,
-  CI, MIT license, README; `SceneModel` as zod schemas with `z.infer` types +
-  factory; fictional sample site (local + georeferenced); round-trip + invariant
-  tests; empty-canvas app shell. DoD met; CI green on `main`.
+
+_(Full history — including M0 — in [`docs/PROGRESS.md`](./docs/PROGRESS.md).)_

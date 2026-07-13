@@ -1,15 +1,23 @@
 /**
- * App composition (CONCEPT.md §5). One store, two 2D modes over it: site (the
- * whole parcel) and interior (rooms inside one building). 3D and split view come
- * in later milestones.
+ * App composition (CONCEPT.md §5). One store, three views over it: site (2D),
+ * interior (2D), and 3d. A split layout shows a 2D editor beside the live 3D
+ * viewport — 2D edits update 3D on the fly (invariant #5).
  */
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useSceneStore } from './store.ts';
 import { SiteView } from '../render2d/SiteView.tsx';
 import { InteriorView } from '../render2d/InteriorView.tsx';
 
-type Mode = 'site' | 'interior';
+// 3D is opt-in (the layout defaults to '2d'), so three.js + OrbitControls are
+// code-split into their own chunk and fetched only when the user first switches
+// to a 3D / Split layout — keeping three.js out of the common 2D first paint.
+const View3D = lazy(() =>
+  import('../render3d/View3D.tsx').then((m) => ({ default: m.View3D })),
+);
+
+type Layout = '2d' | '3d' | 'split';
+type View2D = 'site' | 'interior';
 
 export function App(): JSX.Element {
   const scene = useSceneStore((s) => s.scene);
@@ -18,7 +26,8 @@ export function App(): JSX.Element {
     [scene.features],
   );
 
-  const [mode, setMode] = useState<Mode>('site');
+  const [layout, setLayout] = useState<Layout>('2d');
+  const [view2d, setView2d] = useState<View2D>('site');
   const [buildingId, setBuildingId] = useState<string | null>(null);
   const [storey, setStorey] = useState(0);
 
@@ -27,8 +36,6 @@ export function App(): JSX.Element {
       ? buildingId
       : (buildings[0]?.id ?? null);
 
-  // Highest storey that already has rooms in the active building. `+` exposes at
-  // most the next empty storey, so the user can't page off into empty infinity.
   const maxRoomStorey = useMemo(() => {
     let max = 0;
     for (const f of scene.features) {
@@ -39,10 +46,20 @@ export function App(): JSX.Element {
     return max;
   }, [scene.features, activeBuildingId]);
 
-  const enterInterior = (): void => {
-    if (buildings.length === 0) return;
-    setMode('interior');
-  };
+  const show2d = layout !== '3d';
+  const show3d = layout !== '2d';
+  const interiorActive = view2d === 'interior' && !!activeBuildingId;
+
+  const twoDPane =
+    interiorActive && activeBuildingId ? (
+      <InteriorView
+        key={`${activeBuildingId}:${storey}`}
+        buildingId={activeBuildingId}
+        storey={storey}
+      />
+    ) : (
+      <SiteView />
+    );
 
   return (
     <div
@@ -61,24 +78,42 @@ export function App(): JSX.Element {
           display: 'flex',
           alignItems: 'center',
           gap: '0.6rem',
+          flexWrap: 'wrap',
         }}
       >
         <strong>web-cad-visualizer</strong>
 
+        {/* Layout */}
         <div style={{ display: 'flex', gap: 4, marginLeft: '0.5rem' }}>
-          <ModeBtn active={mode === 'site'} onClick={() => setMode('site')}>
-            Site
-          </ModeBtn>
-          <ModeBtn
-            active={mode === 'interior'}
-            disabled={buildings.length === 0}
-            onClick={enterInterior}
-          >
-            Interior
-          </ModeBtn>
+          <Btn active={layout === '2d'} onClick={() => setLayout('2d')}>
+            2D
+          </Btn>
+          <Btn active={layout === '3d'} onClick={() => setLayout('3d')}>
+            3D
+          </Btn>
+          <Btn active={layout === 'split'} onClick={() => setLayout('split')}>
+            Split
+          </Btn>
         </div>
 
-        {mode === 'interior' && activeBuildingId && (
+        {/* 2D content selector */}
+        {show2d && (
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Btn active={view2d === 'site'} onClick={() => setView2d('site')}>
+              Site
+            </Btn>
+            <Btn
+              active={view2d === 'interior'}
+              disabled={buildings.length === 0}
+              onClick={() => setView2d('interior')}
+            >
+              Interior
+            </Btn>
+          </div>
+        )}
+
+        {/* Interior building + storey */}
+        {show2d && interiorActive && activeBuildingId && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <select
               value={activeBuildingId}
@@ -92,21 +127,21 @@ export function App(): JSX.Element {
               ))}
             </select>
             <span style={{ opacity: 0.6, fontSize: '0.8rem' }}>Storey</span>
-            <ModeBtn
+            <Btn
               active={false}
               disabled={storey <= 0}
               onClick={() => setStorey((s) => Math.max(0, s - 1))}
             >
               −
-            </ModeBtn>
+            </Btn>
             <span style={{ minWidth: 14, textAlign: 'center' }}>{storey}</span>
-            <ModeBtn
+            <Btn
               active={false}
               disabled={storey >= maxRoomStorey + 1}
               onClick={() => setStorey((s) => s + 1)}
             >
               +
-            </ModeBtn>
+            </Btn>
           </div>
         )}
 
@@ -116,17 +151,47 @@ export function App(): JSX.Element {
         </span>
       </header>
 
-      <main style={{ flex: 1, position: 'relative', minHeight: 0 }}>
-        {mode === 'site' || !activeBuildingId ? (
-          <SiteView />
-        ) : (
-          <InteriorView
-            key={`${activeBuildingId}:${storey}`}
-            buildingId={activeBuildingId}
-            storey={storey}
-          />
+      <main
+        style={{ flex: 1, position: 'relative', minHeight: 0, display: 'flex' }}
+      >
+        {show2d && (
+          <div
+            style={{
+              position: 'relative',
+              flex: 1,
+              minWidth: 0,
+              borderRight: show3d ? '1px solid #2c3036' : undefined,
+            }}
+          >
+            {twoDPane}
+          </div>
+        )}
+        {show3d && (
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+            <Suspense fallback={<ViewLoading />}>
+              <View3D />
+            </Suspense>
+          </div>
         )}
       </main>
+    </div>
+  );
+}
+
+function ViewLoading(): JSX.Element {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#585e66',
+        fontSize: 13,
+      }}
+    >
+      Loading 3D…
     </div>
   );
 }
@@ -141,7 +206,7 @@ const selectStyle: CSSProperties = {
   minHeight: 32,
 };
 
-function ModeBtn({
+function Btn({
   active,
   disabled,
   onClick,

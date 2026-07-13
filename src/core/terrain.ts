@@ -51,7 +51,15 @@ export function sampleHeight(terrain: Terrain, x: number, y: number): number {
   }
 }
 
-/** Base elevation for a feature: terrain sampled at its footprint centroid. */
+/**
+ * Base elevation for a feature: terrain sampled at its footprint centroid.
+ *
+ * The building is a level pad at its centroid elevation (real foundations are
+ * level), so on a `slope` the extruded box's flat bottom meets the ground only
+ * at the centroid: the downhill footprint edge floats slightly above the ground
+ * plane and the uphill edge dips below it. That is a known v1 simplification, not
+ * a sampling bug — there is no foundation skirt yet to close the gap.
+ */
 export function sampleFeatureBase(terrain: Terrain, feature: Feature): number {
   const outer = feature.rings[0];
   if (!outer || outer.coords.length === 0) return 0;

@@ -58,7 +58,13 @@ function localRing(feature: Feature, frame: LocalFrame3D): RingXZ {
   return out;
 }
 
-/** Axis-aligned corners of a local ring: front(min z)/back(max z), left/right. */
+/**
+ * Axis-aligned corners of a local ring: front(min z)/back(max z), left/right.
+ * These come from the local-XZ bounding box, so the four corners are the
+ * frame-aligned extremes — exact for footprints aligned to the front edge (v1
+ * buildings are rectangles). A footprint rotated relative to the front edge gets
+ * a roof over its bounding box, not its true outline (deferred, see M4 notes).
+ */
 function corners(ring: RingXZ): {
   FL: [number, number];
   FR: [number, number];
@@ -116,6 +122,10 @@ function addBuilding(
 
   const c = corners(ring);
   const roofColor = shade(wallColor, 0.85);
+  // Convention: the gable ridge runs front→back (along local z), i.e. it is
+  // perpendicular to the front edge, with the two slopes facing left/right. This
+  // is deliberate and independent of the footprint's proportions; a footprint
+  // wider than it is deep still ridges along z rather than along its long eave.
   if (roof.kind === 'gable' && def?.ridge != null) {
     group.add(
       gableRoof(

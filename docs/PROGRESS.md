@@ -306,3 +306,23 @@ raised on sloped terrain.
 - Rooms → interior walls in 3D (§8.2), openings/context styling, and the sun/
   shadow slider are **M5**; `terrain: 'mesh'` (TIN) is deferred (M4 covers
   flat/slope per the DoD).
+- **Level foundation pad on slopes:** `sampleFeatureBase` samples terrain at the
+  footprint centroid only, so a building is a flat pad at its centroid elevation.
+  On a slope the extruded box meets the ground at the centroid — the downhill
+  edge floats slightly above the ground plane and the uphill edge dips below it.
+  This is the real-foundation behaviour (level pads), not a sampling bug; a
+  foundation skirt to close the gap is a future refinement. Documented in the
+  `sampleFeatureBase` doc comment.
+
+**Post-review (PR #5):**
+
+- **Three.js is now code-split.** 3D is opt-in (`layout` defaults to `'2d'`), so
+  `View3D` is loaded via `React.lazy` behind a `<Suspense>`; three.js +
+  `OrbitControls` land in a separate chunk fetched only when the user first opens
+  a 3D / Split layout, keeping them out of the common 2D first paint (and clearing
+  the `chunkSizeWarningLimit` warning on the main bundle).
+- **Roof-orientation convention documented:** the gable ridge runs front→back
+  (along local z), i.e. perpendicular to the front edge with the slopes facing
+  left/right — a deliberate, footprint-proportion-independent convention, now
+  stated in `scene.ts`. The bbox-corner caveat (roof over the local bbox, exact
+  for frame-aligned rectangles) is likewise spelled out on `corners()`.

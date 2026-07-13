@@ -3,12 +3,18 @@
  * interior (2D), and 3d. A split layout shows a 2D editor beside the live 3D
  * viewport — 2D edits update 3D on the fly (invariant #5).
  */
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useSceneStore } from './store.ts';
 import { SiteView } from '../render2d/SiteView.tsx';
 import { InteriorView } from '../render2d/InteriorView.tsx';
-import { View3D } from '../render3d/View3D.tsx';
+
+// 3D is opt-in (the layout defaults to '2d'), so three.js + OrbitControls are
+// code-split into their own chunk and fetched only when the user first switches
+// to a 3D / Split layout — keeping three.js out of the common 2D first paint.
+const View3D = lazy(() =>
+  import('../render3d/View3D.tsx').then((m) => ({ default: m.View3D })),
+);
 
 type Layout = '2d' | '3d' | 'split';
 type View2D = 'site' | 'interior';
@@ -162,10 +168,30 @@ export function App(): JSX.Element {
         )}
         {show3d && (
           <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
-            <View3D />
+            <Suspense fallback={<ViewLoading />}>
+              <View3D />
+            </Suspense>
           </div>
         )}
       </main>
+    </div>
+  );
+}
+
+function ViewLoading(): JSX.Element {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: '#585e66',
+        fontSize: 13,
+      }}
+    >
+      Loading 3D…
     </div>
   );
 }
